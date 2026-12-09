@@ -41,7 +41,10 @@ export const DESIGN_GROUPS: DesignGroup[] = ["CNC Head Bolts", "Body Bolts", "Bo
 // looked up by id so reordering the list doesn't change the default
 export const DEFAULT_DESIGN = DESIGNS.find((d) => d.id === "cnc-m10")!;
 
-export const modelUrl = (d: Design) => asset(`/models/${d.id}.glb`);
+// Changes on every deploy (commit SHA, see deploy.yml) so browsers fetch the
+// current 3D models instead of reusing a stale cached copy.
+const ASSET_VERSION = process.env.NEXT_PUBLIC_ASSET_VERSION ?? "dev";
+export const modelUrl = (d: Design) => `${asset(`/models/${d.id}.glb`)}?v=${ASSET_VERSION}`;
 export const thumbUrl = (d: Design) => asset(`/thumbs/${d.id}.png`);
 
 // Every model is scaled so its largest dimension is this many scene units.
