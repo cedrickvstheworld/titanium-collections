@@ -102,8 +102,8 @@ function cncHead(k) {
     notchLift: 0.01 * k,
     // round dimple drilled into the top face of every ridge: radius, depth,
     // and the radius (from the axis) of its centre
-    dimpleR: 0.058 * k,
-    dimpleDepth: 0.075 * k,
+    dimpleR: 0.045 * k,
+    dimpleDepth: 0.03 * k,
     dimpleAt: 0.41 * k,
   };
   const FLUTES = 12;
