@@ -86,7 +86,7 @@ function tappingShank({ d, coreR, pitch, threadLength, tipLen }) {
 }
 
 // ------------------------------------------------------------- head builders
-// CNC 12-point flange head with rounded flutes (M6/M8/M10 "CNC head" bolts).
+// CNC fluted flange head with rounded flutes (M6/M8/M10 "CNC head" bolts).
 function cncHead(k) {
   const H = {
     flangeR: 0.68 * k,
@@ -106,11 +106,14 @@ function cncHead(k) {
     dimpleDepth: 0.03 * k,
     dimpleAt: 0.41 * k,
   };
-  const FLUTES = 12;
+  const FLUTES = 8; // number of ridges (and of flutes between them)
+  // flute half-width as a fraction of the ridge pitch: keeps every flute ~15° wide
+  // whatever the count, so fewer ridges means wider ridge tops, not wider grooves
+  const fluteHalf = (FLUTES * 7.5) / 360;
   const fluteFloor = H.lobeR - H.flute; // radius at the bottom of a flute
   const lobes = (t) => {
-    const p = (((t * 12) / TAU) % 1 + 1) % 1; // 0 = lobe centre
-    const g = Math.sqrt(clamp01(1 - ((p - 0.5) / 0.25) ** 2)); // U-shaped flute
+    const p = (((t * FLUTES) / TAU) % 1 + 1) % 1; // 0 = lobe centre
+    const g = Math.sqrt(clamp01(1 - ((p - 0.5) / fluteHalf) ** 2)); // U-shaped flute
     return H.lobeR - H.flute * g;
   };
   return {
@@ -260,7 +263,7 @@ function cncBolt(name, d, pitch, length, threadLength, segments = 216) {
   return {
     name,
     node: "Fastener",
-    segments, // multiple of 12 so flutes and their notches align to the grid
+    segments,
     length,
     filletR: 0.04 * k,
     shank: machineShank({ d, pitch, threadLength, shankR: d / 2 - 0.015 * k }),
@@ -272,10 +275,10 @@ function cncBolt(name, d, pitch, length, threadLength, segments = 216) {
 }
 
 function bodyBolt(name, star) {
-  // ~3 mm tall low-profile heads, so the Torx recess is shallower than a domed head's
+  // ~3.4 mm tall low-profile heads, so the Torx recess is shallower than a domed head's
   const torx = star
-    ? { rOut: 0.27, rIn: 0.195, depth: 0.16, cone: 0.05 }
-    : { rOut: 0.27, rIn: 0.195, depth: 0.17, cone: 0.05 };
+    ? { rOut: 0.27, rIn: 0.195, depth: 0.18, cone: 0.05 }
+    : { rOut: 0.27, rIn: 0.195, depth: 0.19, cone: 0.05 };
   return {
     name,
     node: "Fastener",
@@ -284,8 +287,8 @@ function bodyBolt(name, star) {
     filletR: 0.03,
     shank: machineShank({ d: 0.6, pitch: 0.1, threadLength: 1.45, shankR: 0.29 }),
     head: star
-      ? starHead({ flangeR: 0.78, edgeH: 0.09, height: 0.3, cupR: 0.34, cupDepth: 0.03, pocketDepth: 0.06 })
-      : conicalHead({ flangeR: 0.72, edgeH: 0.07, coneBaseR: 0.68, height: 0.3, topR: 0.48 }),
+      ? starHead({ flangeR: 0.78, edgeH: 0.1, height: 0.34, cupR: 0.34, cupDepth: 0.03, pocketDepth: 0.068 })
+      : conicalHead({ flangeR: 0.72, edgeH: 0.075, coneBaseR: 0.68, height: 0.34, topR: 0.48 }),
     torx,
     burnt: "radial",
     tipZone: 0.3,
@@ -293,10 +296,10 @@ function bodyBolt(name, star) {
 }
 
 function bodyScrew(name, star) {
-  // ~3 mm tall low-profile heads, so the Torx recess is shallower than a domed head's
+  // ~3.4 mm tall low-profile heads, so the Torx recess is shallower than a domed head's
   const torx = star
-    ? { rOut: 0.225, rIn: 0.16, depth: 0.14, cone: 0.05 }
-    : { rOut: 0.225, rIn: 0.16, depth: 0.15, cone: 0.05 };
+    ? { rOut: 0.225, rIn: 0.16, depth: 0.16, cone: 0.05 }
+    : { rOut: 0.225, rIn: 0.16, depth: 0.17, cone: 0.05 };
   return {
     name,
     node: "Fastener",
@@ -305,8 +308,8 @@ function bodyScrew(name, star) {
     filletR: 0.025,
     shank: tappingShank({ d: 0.48, coreR: 0.17, pitch: 0.16, threadLength: 1.78, tipLen: 0.45 }),
     head: star
-      ? starHead({ flangeR: 0.64, edgeH: 0.09, height: 0.3, cupR: 0.28, cupDepth: 0.03, pocketDepth: 0.06 })
-      : conicalHead({ flangeR: 0.62, edgeH: 0.07, coneBaseR: 0.57, height: 0.3, topR: 0.39 }),
+      ? starHead({ flangeR: 0.64, edgeH: 0.1, height: 0.34, cupR: 0.28, cupDepth: 0.03, pocketDepth: 0.068 })
+      : conicalHead({ flangeR: 0.62, edgeH: 0.075, coneBaseR: 0.57, height: 0.34, topR: 0.39 }),
     torx,
     burnt: "radial",
     tipZone: 0.45,
