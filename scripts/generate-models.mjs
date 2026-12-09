@@ -95,7 +95,14 @@ function cncHead(k) {
     lobeR: 0.56 * k,
     flute: 0.11 * k,
     height: 0.78 * k,
+    // round (spherical) notch scooped out of the top of every flute, like the
+    // drilled relief on the real bolts: radius, and how far its centre sits
+    // above the top face (so it bites 'notchR - notchLift' deep)
+    notchR: 0.06 * k,
+    notchLift: 0.01 * k,
   };
+  const FLUTES = 12;
+  const fluteFloor = H.lobeR - H.flute; // radius at the bottom of a flute
   const lobes = (t) => {
     const p = (((t * 12) / TAU) % 1 + 1) % 1; // 0 = lobe centre
     const g = Math.sqrt(clamp01(1 - ((p - 0.5) / 0.25) ** 2)); // U-shaped flute
@@ -116,7 +123,21 @@ function cncHead(k) {
           const q = clamp01((y - s0) / H.flangeSlope);
           r = Math.max(r, H.flangeR + (H.lobeR - 0.1 * k - H.flangeR) * q);
         }
-        return Math.min(r, H.lobeR - 0.07 * k + (yTop - y)); // 45° top chamfer
+        r = Math.min(r, H.lobeR - 0.07 * k + (yTop - y)); // 45° top chamfer
+        return notch(t, y, r);
+      };
+      // Sphere centred on each flute's floor, just above the top face. Where a
+      // ring passes through it, the surface is pulled in to the sphere's near
+      // side, giving a round bite out of the head's top edge at every flute.
+      const yc = yTop + H.notchLift;
+      const notch = (t, y, r) => {
+        const rho2 = H.notchR ** 2 - (y - yc) ** 2;
+        if (rho2 <= 0) return r;
+        const step = TAU / FLUTES;
+        const d = wrapAngle(t - (Math.round(t / step - 0.5) + 0.5) * step);
+        const disc = rho2 - (fluteFloor * Math.sin(d)) ** 2;
+        if (disc <= 0 || Math.cos(d) <= 0) return r;
+        return Math.min(r, fluteFloor * Math.cos(d) - Math.sqrt(disc));
       };
       for (const y of [
         ...range(s0, s0 + H.flangeSlope, 0.012 * k).slice(1),
@@ -200,12 +221,12 @@ function starHead({ flangeR: R, edgeH, height, cupR, cupDepth, pocketDepth }) {
 }
 
 // --------------------------------------------------------------- the lineup
-function cncBolt(name, d, pitch, length, threadLength) {
+function cncBolt(name, d, pitch, length, threadLength, segments = 216) {
   const k = d / 0.8;
   return {
     name,
     node: "Fastener",
-    segments: 144,
+    segments, // multiple of 12 so flutes and their notches align to the grid
     length,
     filletR: 0.04 * k,
     shank: machineShank({ d, pitch, threadLength, shankR: d / 2 - 0.015 * k }),
@@ -254,7 +275,7 @@ function bodyScrew(name, star) {
 
 const MODELS = [
   // CNC lengths are representative — the real bolts come in many lengths
-  cncBolt("cnc-m6", 0.6, 0.1, 4.5, 4.35), // full thread, slender (M6 x 45)
+  cncBolt("cnc-m6", 0.6, 0.1, 4.5, 4.35, 168), // full thread, slender (M6 x 45); fewer segments keeps the long fine thread under the size budget
   cncBolt("cnc-m8", 0.8, 0.125, 4.2, 4.05), // full thread, slender (M8 x 42)
   cncBolt("cnc-m10", 1.0, 0.125, 5.0, 3.0), // M10 x 1.25, plain shank
   bodyBolt("body-bolt", false),
