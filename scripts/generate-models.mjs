@@ -272,10 +272,10 @@ function cncBolt(name, d, pitch, length, threadLength, segments = 216) {
 }
 
 function bodyBolt(name, star) {
-  // ~2 mm tall low-profile heads, so the Torx recess is shallow
+  // ~3 mm tall low-profile heads, so the Torx recess is shallower than a domed head's
   const torx = star
-    ? { rOut: 0.27, rIn: 0.195, depth: 0.1, cone: 0.04 }
-    : { rOut: 0.27, rIn: 0.195, depth: 0.11, cone: 0.04 };
+    ? { rOut: 0.27, rIn: 0.195, depth: 0.16, cone: 0.05 }
+    : { rOut: 0.27, rIn: 0.195, depth: 0.17, cone: 0.05 };
   return {
     name,
     node: "Fastener",
@@ -284,8 +284,8 @@ function bodyBolt(name, star) {
     filletR: 0.03,
     shank: machineShank({ d: 0.6, pitch: 0.1, threadLength: 1.45, shankR: 0.29 }),
     head: star
-      ? starHead({ flangeR: 0.78, edgeH: 0.06, height: 0.2, cupR: 0.34, cupDepth: 0.02, pocketDepth: 0.04 })
-      : conicalHead({ flangeR: 0.72, edgeH: 0.05, coneBaseR: 0.68, height: 0.2, topR: 0.5 }),
+      ? starHead({ flangeR: 0.78, edgeH: 0.09, height: 0.3, cupR: 0.34, cupDepth: 0.03, pocketDepth: 0.06 })
+      : conicalHead({ flangeR: 0.72, edgeH: 0.07, coneBaseR: 0.68, height: 0.3, topR: 0.48 }),
     torx,
     burnt: "radial",
     tipZone: 0.3,
@@ -293,10 +293,10 @@ function bodyBolt(name, star) {
 }
 
 function bodyScrew(name, star) {
-  // ~2 mm tall low-profile heads, so the Torx recess is shallow
+  // ~3 mm tall low-profile heads, so the Torx recess is shallower than a domed head's
   const torx = star
-    ? { rOut: 0.225, rIn: 0.16, depth: 0.1, cone: 0.04 }
-    : { rOut: 0.225, rIn: 0.16, depth: 0.11, cone: 0.04 };
+    ? { rOut: 0.225, rIn: 0.16, depth: 0.14, cone: 0.05 }
+    : { rOut: 0.225, rIn: 0.16, depth: 0.15, cone: 0.05 };
   return {
     name,
     node: "Fastener",
@@ -305,8 +305,8 @@ function bodyScrew(name, star) {
     filletR: 0.025,
     shank: tappingShank({ d: 0.48, coreR: 0.17, pitch: 0.16, threadLength: 1.78, tipLen: 0.45 }),
     head: star
-      ? starHead({ flangeR: 0.64, edgeH: 0.06, height: 0.2, cupR: 0.28, cupDepth: 0.02, pocketDepth: 0.04 })
-      : conicalHead({ flangeR: 0.62, edgeH: 0.05, coneBaseR: 0.57, height: 0.2, topR: 0.4 }),
+      ? starHead({ flangeR: 0.64, edgeH: 0.09, height: 0.3, cupR: 0.28, cupDepth: 0.03, pocketDepth: 0.06 })
+      : conicalHead({ flangeR: 0.62, edgeH: 0.07, coneBaseR: 0.57, height: 0.3, topR: 0.39 }),
     torx,
     burnt: "radial",
     tipZone: 0.45,
