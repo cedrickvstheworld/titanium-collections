@@ -102,8 +102,8 @@ function cncHead(k) {
     notchLift: 0.01 * k,
     // round dimple drilled into the top face of every ridge: radius, depth,
     // and the radius (from the axis) of its centre
-    dimpleR: 0.05 * k,
-    dimpleDepth: 0.04 * k,
+    dimpleR: 0.058 * k,
+    dimpleDepth: 0.075 * k,
     dimpleAt: 0.41 * k,
   };
   const FLUTES = 12;
@@ -161,7 +161,7 @@ function cncHead(k) {
         const dx = r * Math.cos(t) - H.dimpleAt * Math.cos(a);
         const dz = r * Math.sin(t) - H.dimpleAt * Math.sin(a);
         const q = Math.hypot(dx, dz) / H.dimpleR;
-        return q >= 1 ? 0 : H.dimpleDepth * (1 - q * q); // smooth round bowl (no vertical wall to alias)
+        return q >= 1 ? 0 : H.dimpleDepth * smooth((1 - q) / 0.4); // round engraving: flat floor, soft rounded wall
       };
       const rimOuter = (t) => radius(t, yTop);
       // rings at constant absolute radius (clamped to the rim / recess edge) so
@@ -209,6 +209,7 @@ function conicalHead({ flangeR, edgeH, coneBaseR, topR, height }) {
 // The top is a height field: y(θ, r) = dome(r) − cut(θ, r).
 function starHead({ flangeR: R, edgeH, height, cupR, cupDepth, pocketDepth }) {
   const SPOKE = TAU / 6;
+  const vs = height / 0.5; // vertical scale: pocket steps/dots were tuned for a 5 mm head
   const dome = (r) => {
     const s = clamp01((R - r) / (R - cupR)); // 0 at rim → 1 at counterbore
     return edgeH + (height - edgeH) * (1 - (1 - s) ** 2); // convex, flat on top
@@ -227,13 +228,13 @@ function starHead({ flangeR: R, edgeH, height, cupR, cupDepth, pocketDepth }) {
     const q = Math.hypot(r * Math.cos(t) - cx, r * Math.sin(t) - cz) / (0.19 * R);
     const fq = Math.floor(q);
     const terrace = fq + smooth((q - fq - 0.7) / 0.3);
-    const floorY = Math.max(edgeH - 0.045, height - pocketDepth - 0.1 * terrace);
+    const floorY = Math.max(edgeH - 0.045 * vs, height - pocketDepth - 0.1 * vs * terrace);
     let g = mask * Math.max(0, dome(r) - floorY);
     // drilled dot at each spoke root
     const sa = Math.round(t / SPOKE) * SPOKE;
     const rd = cupR + 0.13 * R;
     const dd = Math.hypot(r * Math.cos(t) - rd * Math.cos(sa), r * Math.sin(t) - rd * Math.sin(sa)) / (0.035 * R);
-    g = Math.max(g, 0.06 * Math.sqrt(clamp01(1 - dd * dd)));
+    g = Math.max(g, 0.06 * vs * Math.sqrt(clamp01(1 - dd * dd)));
     return g;
   };
   return {
@@ -271,10 +272,10 @@ function cncBolt(name, d, pitch, length, threadLength, segments = 216) {
 }
 
 function bodyBolt(name, star) {
-  // the plain head is low and flat, so its recess is shallower than the star head's
+  // ~2 mm tall low-profile heads, so the Torx recess is shallow
   const torx = star
-    ? { rOut: 0.27, rIn: 0.195, depth: 0.26, cone: 0.07 }
-    : { rOut: 0.27, rIn: 0.195, depth: 0.2, cone: 0.06 };
+    ? { rOut: 0.27, rIn: 0.195, depth: 0.1, cone: 0.04 }
+    : { rOut: 0.27, rIn: 0.195, depth: 0.11, cone: 0.04 };
   return {
     name,
     node: "Fastener",
@@ -283,8 +284,8 @@ function bodyBolt(name, star) {
     filletR: 0.03,
     shank: machineShank({ d: 0.6, pitch: 0.1, threadLength: 1.45, shankR: 0.29 }),
     head: star
-      ? starHead({ flangeR: 0.78, edgeH: 0.14, height: 0.5, cupR: 0.34, cupDepth: 0.05, pocketDepth: 0.1 })
-      : conicalHead({ flangeR: 0.72, edgeH: 0.09, coneBaseR: 0.68, height: 0.33, topR: 0.46 }),
+      ? starHead({ flangeR: 0.78, edgeH: 0.06, height: 0.2, cupR: 0.34, cupDepth: 0.02, pocketDepth: 0.04 })
+      : conicalHead({ flangeR: 0.72, edgeH: 0.05, coneBaseR: 0.68, height: 0.2, topR: 0.5 }),
     torx,
     burnt: "radial",
     tipZone: 0.3,
@@ -292,9 +293,10 @@ function bodyBolt(name, star) {
 }
 
 function bodyScrew(name, star) {
+  // ~2 mm tall low-profile heads, so the Torx recess is shallow
   const torx = star
-    ? { rOut: 0.225, rIn: 0.16, depth: 0.24, cone: 0.06 }
-    : { rOut: 0.225, rIn: 0.16, depth: 0.17, cone: 0.05 };
+    ? { rOut: 0.225, rIn: 0.16, depth: 0.1, cone: 0.04 }
+    : { rOut: 0.225, rIn: 0.16, depth: 0.11, cone: 0.04 };
   return {
     name,
     node: "Fastener",
@@ -303,8 +305,8 @@ function bodyScrew(name, star) {
     filletR: 0.025,
     shank: tappingShank({ d: 0.48, coreR: 0.17, pitch: 0.16, threadLength: 1.78, tipLen: 0.45 }),
     head: star
-      ? starHead({ flangeR: 0.64, edgeH: 0.14, height: 0.5, cupR: 0.28, cupDepth: 0.045, pocketDepth: 0.09 })
-      : conicalHead({ flangeR: 0.62, edgeH: 0.1, coneBaseR: 0.57, height: 0.35, topR: 0.38 }),
+      ? starHead({ flangeR: 0.64, edgeH: 0.06, height: 0.2, cupR: 0.28, cupDepth: 0.02, pocketDepth: 0.04 })
+      : conicalHead({ flangeR: 0.62, edgeH: 0.05, coneBaseR: 0.57, height: 0.2, topR: 0.4 }),
     torx,
     burnt: "radial",
     tipZone: 0.45,
