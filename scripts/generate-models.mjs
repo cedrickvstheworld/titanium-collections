@@ -100,6 +100,11 @@ function cncHead(k) {
     // above the top face (so it bites 'notchR - notchLift' deep)
     notchR: 0.06 * k,
     notchLift: 0.01 * k,
+    // round dimple drilled into the top face of every ridge: radius, depth,
+    // and the radius (from the axis) of its centre
+    dimpleR: 0.05 * k,
+    dimpleDepth: 0.04 * k,
+    dimpleAt: 0.41 * k,
   };
   const FLUTES = 12;
   const fluteFloor = H.lobeR - H.flute; // radius at the bottom of a flute
@@ -111,7 +116,8 @@ function cncHead(k) {
   return {
     flangeR: H.flangeR,
     height: H.height,
-    rings(yB, ring) {
+    // rimInner(θ): radius where the top face meets the Torx recess
+    rings(yB, ring, rimInner) {
       const yTop = yB + H.height;
       ring(yB, () => H.flangeR - 0.015 * k);
       ring(yB + 0.015 * k, () => H.flangeR);
@@ -145,6 +151,33 @@ function cncHead(k) {
         ...range(yTop - 0.1 * k, yTop, 0.01 * k).slice(1),
       ])
         ring(y, radius);
+
+      // Top face as a height field (instead of one flat annulus) so each ridge
+      // top gets a round, spherical-bowl dimple. Rings sweep from the rim in to
+      // the Torx recess; height = yTop − dimple depth at that point.
+      const step = TAU / FLUTES;
+      const dimple = (t, r) => {
+        const a = Math.round(t / step) * step; // nearest ridge centre-line
+        const dx = r * Math.cos(t) - H.dimpleAt * Math.cos(a);
+        const dz = r * Math.sin(t) - H.dimpleAt * Math.sin(a);
+        const q = Math.hypot(dx, dz) / H.dimpleR;
+        return q >= 1 ? 0 : H.dimpleDepth * (1 - q * q); // smooth round bowl (no vertical wall to alias)
+      };
+      const rimOuter = (t) => radius(t, yTop);
+      // rings at constant absolute radius (clamped to the rim / recess edge) so
+      // the mesh around each dimple stays an even, unskewed grid
+      let rMax = 0, rMin = Infinity;
+      for (let i = 0; i < 720; i++) {
+        const t = (i / 720) * TAU;
+        rMax = Math.max(rMax, rimOuter(t));
+        rMin = Math.min(rMin, rimInner(t));
+      }
+      const TOP_RINGS = 60;
+      for (let i = 1; i < TOP_RINGS; i++) {
+        const R = rMax + (rMin - rMax) * (i / TOP_RINGS);
+        const rAt = (t) => Math.min(rimOuter(t), Math.max(rimInner(t), R));
+        ring((t) => yTop - dimple(t, rAt(t)), rAt);
+      }
       return yTop;
     },
   };
@@ -238,7 +271,10 @@ function cncBolt(name, d, pitch, length, threadLength, segments = 216) {
 }
 
 function bodyBolt(name, star) {
-  const torx = { rOut: 0.27, rIn: 0.195, depth: 0.26, cone: 0.07 };
+  // the plain head is low and flat, so its recess is shallower than the star head's
+  const torx = star
+    ? { rOut: 0.27, rIn: 0.195, depth: 0.26, cone: 0.07 }
+    : { rOut: 0.27, rIn: 0.195, depth: 0.2, cone: 0.06 };
   return {
     name,
     node: "Fastener",
@@ -248,7 +284,7 @@ function bodyBolt(name, star) {
     shank: machineShank({ d: 0.6, pitch: 0.1, threadLength: 1.45, shankR: 0.29 }),
     head: star
       ? starHead({ flangeR: 0.78, edgeH: 0.14, height: 0.5, cupR: 0.34, cupDepth: 0.05, pocketDepth: 0.1 })
-      : conicalHead({ flangeR: 0.72, edgeH: 0.1, coneBaseR: 0.68, height: 0.5, topR: 0.42 }),
+      : conicalHead({ flangeR: 0.72, edgeH: 0.09, coneBaseR: 0.68, height: 0.33, topR: 0.46 }),
     torx,
     burnt: "radial",
     tipZone: 0.3,
@@ -256,7 +292,9 @@ function bodyBolt(name, star) {
 }
 
 function bodyScrew(name, star) {
-  const torx = { rOut: 0.225, rIn: 0.16, depth: 0.24, cone: 0.06 };
+  const torx = star
+    ? { rOut: 0.225, rIn: 0.16, depth: 0.24, cone: 0.06 }
+    : { rOut: 0.225, rIn: 0.16, depth: 0.17, cone: 0.05 };
   return {
     name,
     node: "Fastener",
@@ -266,7 +304,7 @@ function bodyScrew(name, star) {
     shank: tappingShank({ d: 0.48, coreR: 0.17, pitch: 0.16, threadLength: 1.78, tipLen: 0.45 }),
     head: star
       ? starHead({ flangeR: 0.64, edgeH: 0.14, height: 0.5, cupR: 0.28, cupDepth: 0.045, pocketDepth: 0.09 })
-      : conicalHead({ flangeR: 0.62, edgeH: 0.13, coneBaseR: 0.57, height: 0.52, topR: 0.36 }),
+      : conicalHead({ flangeR: 0.62, edgeH: 0.1, coneBaseR: 0.57, height: 0.35, topR: 0.38 }),
     torx,
     burnt: "radial",
     tipZone: 0.45,
@@ -313,7 +351,7 @@ function build(M) {
     ring(yFillet + Math.sin(a) * M.filletR, () => r);
   }
   // head
-  const yTop = M.head.rings(yB, ring);
+  const yTop = M.head.rings(yB, ring, (t) => torx(t) + 0.025);
   // top face → Torx recess → conical floor
   const { depth, cone } = M.torx;
   ring(yTop, (t) => torx(t) + 0.025);
