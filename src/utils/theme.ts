@@ -33,12 +33,13 @@ function store(key: string, value: string | null) {
   }
 }
 
+// Light is the default when nothing has been chosen.
 export function getTheme(): Theme {
-  return document.documentElement.dataset.theme === "light" ? "light" : "dark";
+  return document.documentElement.dataset.theme === "dark" ? "dark" : "light";
 }
 
 export function getServerTheme(): Theme {
-  return "dark";
+  return "light";
 }
 
 // "" when no custom background is active.
